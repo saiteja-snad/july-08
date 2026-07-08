@@ -1,0 +1,384 @@
+# HRMS - Complete System Documentation
+
+ =====================================================================================
+                                     Human Resource Management System
+ =====================================================================================
+
+The Human Resource Management System (HRMS) is a comprehensive backend solution designed to streamline HR operations, employee tracking, and organizational management. Built around a Controller-Service-Repository architecture, the application ensures strict separation of concerns, data integrity, and enterprise-grade scalability. The system is organized into eight core modules, providing comprehensive coverage of workflows from employee onboarding to payroll processing and performance management.
+
+  =====================================================================================
+                                        1. Build Modules
+ =====================================================================================
+
+The application is divided into eight core modules to cover all essential HR operations while keeping the scope manageable.
+==>Auth Module: Handles secure login, identity, and role-based access control for HR admins, managers, and employees.
+
+==>Employee Management Module: Manages employee profiles, personal details, contact information, employment status, and reporting hierarchy.
+
+==>Organization Structure Module: Manages departments, job positions, role hierarchy, and organizational chart.
+
+==>Attendance Module: Tracks daily check-in/check-out, work hours, attendance status, and attendance reports.
+
+==>Leave Management Module: Handles leave types, leave balances, leave requests, approvals, and leave history.
+
+==>Payroll Module: Manages salary structures, allowances, deductions, monthly payroll processing, and payslip generation.
+
+==>Performance Management Module: Handles employee reviews, ratings, reviewer assignments, comments, and performance tracking.
+
+==>Recruitment Module: Manages job postings, applicants, hiring stages, interviews, and employee conversion.
+
+ ===================================================================================================================================================  ==================================================================== 2. Modules and Features ================================================================================
+================================================================================================================================================
+
+Each module contains only the essential features needed for a functional backend.
+
+ ====1) Auth Module
+
+ HR Admin Login (Generate JWT token)
+ Manager Login (Generate JWT token)
+ Employee Login (Generate JWT token)
+ View/Update Own Profile (All Users)
+ Change Password (All Users)
+
+ ===2) Employee Management Module
+
+ Add New Employee (Admin only)
+ Search/List All Employees (Admin/Manager)
+ View Individual Employee Details (Admin/Manager/Owner)
+ Update Employee Information (Admin only)
+ Update Employment Status (Admin only)
+ Manage Employee Reporting Manager (Admin only)
+ View Employee Hierarchy (All Users)
+
+ ====3) Organization Structure Module
+
+ Create Department (Admin only)
+ View All Departments (All Users)
+ Update Department Details (Admin only)
+ Create Job Position (Admin only)
+ View All Job Positions (All Users)
+ Update Job Position Details (Admin only)
+ View Department Hierarchy (All Users)
+
+ ====4) Attendance Module
+
+ Record Daily Attendance (Employee/Admin)
+ View Personal Attendance History (Employee/Admin)
+ View All Employees Attendance (Admin/Manager)
+ Update Attendance Status (Admin only)
+ Generate Attendance Report (Admin/Manager)
+ View Attendance Summary (Employee/Admin)
+
+ ====5) Leave Management Module
+
+ Apply for Leave (Employee)
+ View Personal Leave Requests (Employee)
+ View Leave Balance (Employee/Admin)
+ View All Leave Requests (Admin/Manager)
+ Approve/Reject Leave Request (Admin/Manager)
+ Cancel Leave Request (Employee)
+ Configure Leave Types (Admin only)
+ Reset Annual Leave Balance (Admin only)
+
+ ===6) Payroll Module
+
+ Create Salary Component (Admin only)
+ Configure Employee Salary Structure (Admin only)
+ Process Monthly Payroll (Admin only)
+ View Personal Payslips (Employee)
+ View All Payslips (Admin)
+ Calculate Net Salary (System)
+ Generate Payroll Report (Admin only)
+
+ ===7) Performance Management Module
+
+ Create Performance Review (Admin/Manager)
+ View Personal Performance Reviews (Employee)
+ View Team Performance Reviews (Manager)
+ Submit Review Rating (Reviewer)
+ Add Review Comments (Reviewer)
+ Generate Performance Report (Admin/Manager)
+
+ ===8) Recruitment Module
+
+ Create Job Posting (Admin only)
+ View All Job Postings (All Users)
+ Submit Job Application (Public)
+ View Applicants (Admin/Manager)
+ Update Application Status (Admin/Manager)
+ Schedule Interview (Admin/Manager)
+ Convert Applicant to Employee (Admin only)
+
+ ============================================================================================================================================================
+ ===============================================================================================================================================
+ ================================================================================ 3. Database Design
+ ===============================================================================================
+
+A normalized relational schema using core tables for employees, departments, jobs, attendance, leave, payroll, and performance reviews.
+
+ ==========roles Table:====================
+Tracks system roles for access control.
+
+ role_id (INT, Primary Key, Auto Increment)
+ role_name (VARCHAR, Unique)
+
+ =================users Table:==================
+Tracks authentication and system users. One-to-many with roles.
+
+ user_id (INT, Primary Key, Auto Increment)
+ username (VARCHAR, Unique, Indexed)
+ email (VARCHAR, Unique)
+ password_hash (VARCHAR)
+ role_id (INT, Foreign Key referencing roles.role_id)
+ is_active (BOOLEAN, Default: TRUE)
+ created_at (TIMESTAMP)
+
+ ===== departments Table:==================================
+Stores department information.
+
+ department_id (INT, Primary Key, Auto Increment)
+ department_name (VARCHAR, Unique)
+ department_code (VARCHAR, Unique)
+
+ =========job_positions Table:====================
+Stores job positions within departments.
+
+ position_id (INT, Primary Key, Auto Increment)
+ position_title (VARCHAR)
+ department_id (INT, Foreign Key referencing departments.department_id)
+ min_salary (DECIMAL(10,2), Nullable)
+ max_salary (DECIMAL(10,2), Nullable)
+ UNIQUE (position_title, department_id)
+
+ =========== employees Table:====================
+Stores employee master data.
+
+ employee_id (INT, Primary Key, Auto Increment)
+ user_id (INT, Foreign Key referencing users.user_id, Unique, Nullable)
+ employee_code (VARCHAR, Unique)
+ first_name (VARCHAR)
+ last_name (VARCHAR, Nullable)
+ gender (ENUM: 'Male', 'Female', 'Other')
+ date_of_birth (DATE, Nullable)
+ email (VARCHAR, Unique)
+ phone (VARCHAR, Nullable)
+ address_line1 (VARCHAR, Nullable)
+ address_line2 (VARCHAR, Nullable)
+ city (VARCHAR, Nullable)
+ state (VARCHAR, Nullable)
+ postal_code (VARCHAR, Nullable)
+ hire_date (DATE)
+ employment_status (ENUM: 'Active', 'Inactive', 'Terminated', 'On Leave', Default: 'Active')
+ department_id (INT, Foreign Key referencing departments.department_id)
+ position_id (INT, Foreign Key referencing job_positions.position_id)
+ manager_id (INT, Foreign Key referencing employees.employee_id, Nullable)
+ basic_salary (DECIMAL(10,2))
+
+ ================= attendance Table:===============================
+Tracks daily employee attendance.
+
+ attendance_id (INT, Primary Key, Auto Increment)
+ employee_id (INT, Foreign Key referencing employees.employee_id)
+ attendance_date (DATE)
+ check_in_time (TIME, Nullable)
+ check_out_time (TIME, Nullable)
+ status (ENUM: 'Present', 'Absent', 'Late', 'Half Day', 'Work From Home', 'On Leave')
+ UNIQUE (employee_id, attendance_date)
+
+ =============== leave_types Table:===========================
+Stores leave category definitions.
+
+ leave_type_id (INT, Primary Key, Auto Increment)
+ leave_type_name (VARCHAR, Unique)
+ default_days_per_year (INT)
+
+ ================== leave_balances Table:===============================
+Tracks annual leave balances per employee.
+
+ leave_balance_id (INT, Primary Key, Auto Increment)
+ employee_id (INT, Foreign Key referencing employees.employee_id)
+ leave_type_id (INT, Foreign Key referencing leave_types.leave_type_id)
+ year (YEAR)
+ total_days (INT)
+ used_days (INT, Default: 0)
+ remaining_days (INT)
+ UNIQUE (employee_id, leave_type_id, year)
+
+ ================== leave_requests Table:===============================
+Tracks leave applications and approvals.
+
+ leave_request_id (INT, Primary Key, Auto Increment)
+ employee_id (INT, Foreign Key referencing employees.employee_id)
+ leave_type_id (INT, Foreign Key referencing leave_types.leave_type_id)
+ start_date (DATE)
+ end_date (DATE)
+ total_days (INT)
+ reason (VARCHAR, Nullable)
+ request_status (ENUM: 'Pending', 'Approved', 'Rejected', 'Cancelled', Default: 'Pending')
+ approved_by (INT, Foreign Key referencing employees.employee_id, Nullable)
+ applied_at (TIMESTAMP)
+
+ ================== payrolls Table:===============================
+Tracks monthly payroll processing.
+
+ payroll_id (INT, Primary Key, Auto Increment)
+ employee_id (INT, Foreign Key referencing employees.employee_id)
+ payroll_month (INT)
+ payroll_year (YEAR)
+ basic_salary (DECIMAL(10,2))
+ total_allowances (DECIMAL(10,2), Default: 0.00)
+ total_deductions (DECIMAL(10,2), Default: 0.00)
+ net_salary (DECIMAL(10,2))
+ payment_date (DATE, Nullable)
+ payroll_status (ENUM: 'Draft', 'Processed', 'Paid', Default: 'Draft')
+ UNIQUE (employee_id, payroll_month, payroll_year)
+
+ =============== salary_components Table:===========================
+Stores salary component definitions.
+
+ component_id (INT, Primary Key, Auto Increment)
+ component_name (VARCHAR, Unique)
+ component_type (ENUM: 'Allowance', 'Deduction')
+
+ ================== payroll_components Table:===============================
+Links payrolls with salary components.
+
+ payroll_component_id (INT, Primary Key, Auto Increment)
+ payroll_id (INT, Foreign Key referencing payrolls.payroll_id)
+ component_id (INT, Foreign Key referencing salary_components.component_id)
+ amount (DECIMAL(10,2))
+
+ ================== performance_reviews Table:===============================
+Tracks employee performance evaluations.
+ review_id (INT, Primary Key, Auto Increment)
+ employee_id (INT, Foreign Key referencing employees.employee_id)
+ reviewer_id (INT, Foreign Key referencing employees.employee_id)
+ review_date (DATE)
+ rating (DECIMAL(3,2))
+ comments (VARCHAR, Nullable)
+=================================================================================================
+  ================================================4. API Design=============================
+ ================================================================================================
+
+RESTful endpoints using standard HTTP methods and status codes. All endpoints except login require a valid `Bearer <JWT_TOKEN>` in the `Authorization` header.
+
+ ============Authentication====================
+
+POST /Api/v1/auth/login
+
+ =============Employee Management==================
+POST /Api/v1/employees(Admin Only)
+GET /Api/v1/employees(Admin/Manager)
+GET /Api/v1/employees/:id (Admin/Manager/Owner)
+PUT /Api/v1/employees/:id (Admin Only)
+GET /Api/v1/employees/:id/subordinates (Admin/Manager)
+
+ ====================Organization Structure============================
+
+POST /Api/v1/departments (Admin Only)
+GET /Api/v1/departments (All Users)
+PUT /Api/v1/departments/:id (Admin Only)
+POST /Api/v1/job-positions (Admin Only)
+GET /Api/v1/job-positions (All Users)
+PUT /Api/v1/job-positions/:id (Admin Only)
+GET /Api/v1/departments/:id/hierarchy (All Users)
+
+ ==========================Attendance Management============================
+
+POST /Api/v1/attendance (Employee/Admin)
+GET /Api/v1/attendance/mine (Employee)
+GET /Api/v1/attendance (Admin/Manager)
+PUT /Api/v1/attendance/:id (Admin Only)
+GET /Api/v1/attendance/report (Admin/Manager)
+
+ ==========================Leave Management======================
+
+POST /Api/v1/leave-requests (Employee)
+GET /Api/v1/leave-requests/mine (Employee)
+GET /Api/v1/leave-requests (Admin/Manager)
+GET /Api/v1/leave-balance/mine (Employee)
+GET /Api/v1/leave-balance/:employeeId (Admin/Manager)
+PUT /Api/v1/leave-requests/:id/approve (Admin/Manager)
+PUT /Api/v1/leave-requests/:id/reject (Admin/Manager)
+DELETE /Api/v1/leave-requests/:id/cancel (Employee)
+POST /Api/v1/leave-types (Admin Only)
+
+ =========================Payroll Management============================
+
+POST /Api/v1/salary-components (Admin Only)
+POST /Api/v1/payrolls/process (Admin Only)
+GET /Api/v1/payrolls/mine (Employee)
+GET /Api/v1/payrolls (Admin Only)
+GET /Api/v1/payrolls/:id (Admin/Employee)
+PUT /Api/v1/payrolls/:id/pay (Admin Only)
+GET /Api/v1/payrolls/report (Admin Only)
+
+ =================Performance Management============================
+
+POST /Api/v1/performance-reviews (Admin/Manager)
+GET /Api/v1/performance-reviews/mine (Employee)
+GET /Api/v1/performance-reviews/team (Manager)
+GET /Api/v1/performance-reviews/:id (All Users)
+GET /Api/v1/performance-reviews/report (Admin/Manager)
+
+ =================Recruitment============================
+
+POST /Api/v1/job-postings (Admin Only)
+GET /Api/v1/job-postings (All Users)
+POST /Api/v1/applicants (Public)
+GET /Api/v1/applicants (Admin/Manager)
+PUT /Api/v1/applicants/:id/status (Admin Only)
+POST /Api/v1/applicants/:id/convert (Admin Only)
+
+ ==========================================================================================================================
+ ============================================== DTOs (Data Transfer Objects)=============================================
+ =========================================================================================================================
+
+ ====Employee DTOs
+ CreateEmployeeRequestDTO
+ UpdateEmployeeRequestDTO
+ EmployeeResponseDTO
+ EmployeeHierarchyDTO
+
+ ====Department DTOs
+ CreateDepartmentRequestDTO
+ UpdateDepartmentRequestDTO
+ DepartmentResponseDTO
+
+ ====Job Position DTOs
+ CreateJobPositionRequestDTO
+ UpdateJobPositionRequestDTO
+ JobPositionResponseDTO
+
+ ====Attendance DTOs
+ CreateAttendanceRequestDTO
+ UpdateAttendanceRequestDTO
+ AttendanceResponseDTO
+ AttendanceReportDTO
+
+ ====Leave DTOs
+ LeaveRequestDTO
+ LeaveBalanceDTO
+ LeaveTypeDTO
+ ApproveLeaveDTO
+
+ ====Payroll DTOs
+ SalaryComponentDTO
+ PayrollProcessRequestDTO
+ PayrollResponseDTO
+ PayslipDTO
+
+ ====Performance DTOs
+ PerformanceReviewRequestDTO
+ PerformanceReviewResponseDTO
+
+ ====Recruitment DTOs
+ JobPostingDTO
+ ApplicantRequestDTO
+ ApplicantResponseDTO
+
+ ====User DTOs
+ LoginRequestDTO
+ UserResponseDTO
+ ChangePasswordDTO
+ ProfileUpdateDTO

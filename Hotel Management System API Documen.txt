@@ -1,0 +1,445 @@
+Hotel Management System API Documentation
+
+ ===========================================================================
+============================ 1. Build Modules ==============================
+
+The application is divided into seven core modules to cover all essential hotel operations while keeping the scope manageable.
+
+==> Auth Module: Handles secure login, identity, and role-based access control for admin, receptionists, housekeeping, and guests.
+
+==> Guest Module: Manages guest profiles, preferences, loyalty programs, and guest history.
+
+==> Room Module: Manages room types, room inventory, room status, and room assignments.
+
+==> Booking Module: Handles room reservations, booking status, check-in/check-out, and booking modifications.
+
+==> Housekeeping Module: Manages room cleaning schedules, housekeeping tasks, and room maintenance.
+
+==> Billing Module: Manages guest invoices, payment processing, and billing history.
+
+==> Report & Admin Module: Supports administrative functions, occupancy reports, revenue reports, and dashboard analytics.
+
+ ===========================================================================
+ ==================== 2. Break Modules into Features =======================
+
+Each module contains only the essential features needed for a functional backend.
+
+ ==== 1) Auth Module
+- Admin Login (Generate JWT token)
+- Receptionist Login (Generate JWT token)
+- Housekeeping Login (Generate JWT token)
+- Guest Registration/Login (Generate JWT token)
+- Forgot Password / Reset Password
+- Logout (Invalidate token)
+
+ ==== 2) Guest Module
+- Register New Guest (Receptionist/Admin)
+- View All Guests (Receptionist/Admin)
+- View Guest Profile (Receptionist/Admin/Owner)
+- Update Guest Details (Receptionist/Admin)
+- Add Guest Preferences (Receptionist/Admin)
+- View Guest Booking History (Receptionist/Admin)
+- Manage Guest Loyalty Program (Admin only)
+
+ ==== 3) Room Module
+- Create Room Type (Admin only)
+- Create New Room (Admin only)
+- View All Rooms (All Users)
+- View Room Details (All Users)
+- Update Room Details (Admin only)
+- Update Room Status (AVAILABLE/OCCUPIED/MAINTENANCE/CLEANING) (Admin/Housekeeping)
+- Delete Room if no active bookings (Admin only)
+- View Room Availability (All Users)
+
+ ==== 4) Booking Module
+- Create New Booking (Receptionist/Guest)
+- View All Bookings (Receptionist/Admin)
+- View Booking Details (Receptionist/Admin/Guest)
+- View My Bookings (Guest)
+- Update Booking (Receptionist/Admin)
+- Cancel Booking (Receptionist/Admin/Guest)
+- Check-In (Receptionist)
+- Check-Out (Receptionist)
+- Extend Booking (Receptionist/Admin)
+- View Today's Arrivals/Departures (Receptionist)
+
+ ==== 5) Housekeeping Module
+- Assign Cleaning Task (Admin/Housekeeping)
+- View Assigned Tasks (Housekeeping)
+- Update Task Status (PENDING/IN_PROGRESS/COMPLETED) (Housekeeping)
+- View Room Cleaning Schedule (Admin/Housekeeping)
+- Report Maintenance Issues (Housekeeping/Receptionist)
+- View Maintenance Issues (Admin only)
+- Mark Maintenance as Resolved (Admin only)
+
+ ==== 6) Billing Module
+- Generate Guest Invoice (Receptionist)
+- View Invoice Details (Guest/Receptionist/Admin)
+- Process Payment (Receptionist)
+- View Payment History (Guest/Admin)
+- Process Refund (Admin only)
+- Generate Tax Invoice (Receptionist/Admin)
+
+ ==== 7) Report & Admin Module
+- Admin Dashboard Summary (Admin only)
+- Occupancy Report (Admin/Receptionist)
+- Revenue Report (Admin only)
+- Booking Report (Admin/Receptionist)
+- Guest Report (Admin only)
+- Housekeeping Report (Admin only)
+
+=========================================================================== ======================== 3. Database Design ==============================
+
+A normalized relational schema using core tables for users, guests, rooms, bookings, housekeeping, and billing.
+
+ ========== roles Table: ====================
+Tracks system roles for access control.
+
+role_id => INT (Primary Key, Auto Increment), Unique role identifier
+role_name => VARCHAR(50), Unique, Role name (ADMIN, RECEPTIONIST, HOUSEKEEPING, GUEST)
+description => VARCHAR(255), Role description
+
+
+ ========== users Table: ====================
+Tracks authentication and system users.
+
+user_id => INT (Primary Key, Auto Increment), Unique user identifier
+username => VARCHAR(50), Unique, Indexed, Username for login
+email => VARCHAR(100), Unique, Indexed, User email address
+password_hash => VARCHAR(255), Hashed password
+phone => VARCHAR(20), Unique, Phone number
+first_name => VARCHAR(50), First name
+last_name => VARCHAR(50), Last name
+role_id => INT (Foreign Key referencing roles.role_id), User role
+profile_picture => VARCHAR(255), Profile picture URL
+status => ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED'), Default: 'ACTIVE', Account status
+last_login => TIMESTAMP, Last login timestamp
+created_at => TIMESTAMP, Default: CURRENT_TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+ ========== guests Table: ====================
+Stores guest profiles. One-to-one optional relationship with users.
+
+guest_id => INT (Primary Key, Auto Increment), Unique guest identifier
+guest_code => VARCHAR(50), Unique, Guest code
+user_id => INT (Foreign Key referencing users.user_id, Nullable, Unique), User identifier
+first_name => VARCHAR(50), First name
+last_name => VARCHAR(50), Last name
+email => VARCHAR(100), Unique, Email address
+phone => VARCHAR(20), Unique, Phone number
+address => TEXT, Address
+city => VARCHAR(50), City
+state => VARCHAR(50), State/Province
+zip_code => VARCHAR(20), Zip/Postal code
+country => VARCHAR(50), Country
+nationality => VARCHAR(50), Nationality
+id_type => ENUM('PASSPORT', 'DRIVER_LICENSE', 'NATIONAL_ID', 'OTHER'), Identification type
+id_number => VARCHAR(50), Identification number
+preferences => TEXT, Guest preferences (dietary, room preferences, etc.)
+loyalty_points => INT, Default: 0, Loyalty points
+loyalty_tier => ENUM('BRONZE', 'SILVER', 'GOLD', 'PLATINUM'), Default: 'BRONZE', Loyalty tier
+total_stays => INT, Default: 0, Total number of stays
+status => ENUM('ACTIVE', 'INACTIVE', 'BLACKLISTED'), Default: 'ACTIVE', Guest status
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+
+ ========== room_types Table: ====================
+Stores different room categories.
+room_type_id => INT (Primary Key, Auto Increment), Unique room type identifier
+type_name => VARCHAR(100), Unique, Room type name (Standard, Deluxe, Suite, etc.)
+description => TEXT, Room type description
+capacity => INT, Maximum occupancy
+base_price => DECIMAL(10,2), Base price per night
+extra_person_charge => DECIMAL(10,2), Default: 0.00, Extra person charge
+amenities => TEXT, Room amenities
+image_url => VARCHAR(255), Room type image
+status => ENUM('ACTIVE', 'INACTIVE'), Default: 'ACTIVE', Room type status
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+ ========== rooms Table: ====================
+Stores individual room details.
+
+room_id => INT (Primary Key, Auto Increment), Unique room identifier
+room_number => VARCHAR(20), Unique, Room number
+room_type_id => INT (Foreign Key referencing room_types.room_type_id), Room type identifier
+floor => VARCHAR(10), Floor number
+status => ENUM('AVAILABLE', 'OCCUPIED', 'MAINTENANCE', 'CLEANING', 'RESERVED'), Default: 'AVAILABLE', Room status
+is_active => BOOLEAN, Default: TRUE, Room active status
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+
+ ========== bookings Table: ====================
+Tracks room reservations.
+
+booking_id => INT (Primary Key, Auto Increment), Unique booking identifier
+booking_number => VARCHAR(50), Unique, Booking reference number
+guest_id => INT (Foreign Key referencing guests.guest_id), Guest identifier
+room_id => INT (Foreign Key referencing rooms.room_id), Room identifier
+check_in_date => DATE, Check-in date
+check_out_date => DATE, Check-out date
+check_in_time => TIMESTAMP, Nullable, Actual check-in timestamp
+check_out_time => TIMESTAMP, Nullable, Actual check-out timestamp
+number_of_guests => INT, Default: 1, Number of guests
+number_of_adults => INT, Default: 1, Number of adults
+number_of_children => INT, Default: 0, Number of children
+base_price => DECIMAL(10,2), Base price per night
+total_price => DECIMAL(10,2), Total booking amount
+tax_amount => DECIMAL(10,2), Default: 0.00, Tax amount
+discount_amount => DECIMAL(10,2), Default: 0.00, Discount amount
+final_amount => DECIMAL(10,2), Final amount after tax and discount
+booking_status => ENUM('PENDING', 'CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT', 'CANCELLED', 'NO_SHOW'), Default: 'PENDING', Booking status
+payment_status => ENUM('PENDING', 'PARTIAL', 'PAID', 'REFUNDED'), Default: 'PENDING', Payment status
+special_requests => TEXT, Special requests
+booking_source => ENUM('WEBSITE', 'WALK_IN', 'PHONE', 'OTA', 'CORPORATE'), Default: 'WEBSITE', Booking source
+cancellation_date => TIMESTAMP, Nullable, Cancellation date
+cancellation_reason => VARCHAR(255), Nullable, Cancellation reason
+created_by => INT (Foreign Key referencing users.user_id), User who created booking
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+ ========== booking_guests Table: ====================
+Tracks additional guests in a booking.
+booking_guest_id => INT (Primary Key, Auto Increment), Unique record identifier
+booking_id => INT (Foreign Key referencing bookings.booking_id), Booking identifier
+first_name => VARCHAR(50), First name
+last_name => VARCHAR(50), Last name
+age => INT, Nullable, Age
+id_type => VARCHAR(50), Nullable, ID type
+id_number => VARCHAR(50), Nullable, ID number
+created_at => TIMESTAMP, Creation timestamp
+
+
+ ========== housekeeping_tasks Table: ====================
+Tracks housekeeping tasks and room cleaning.
+task_id => INT (Primary Key, Auto Increment), Unique task identifier
+room_id => INT (Foreign Key referencing rooms.room_id), Room identifier
+assigned_to => INT (Foreign Key referencing users.user_id), Housekeeping staff assigned
+task_type => ENUM('CLEANING', 'MAINTENANCE', 'LINEN_CHANGE', 'DEEP_CLEAN', 'CHECK'), Task type
+priority => ENUM('LOW', 'NORMAL', 'HIGH', 'URGENT'), Default: 'NORMAL', Task priority
+status => ENUM('PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'), Default: 'PENDING', Task status
+scheduled_date => DATE, Scheduled date
+scheduled_time => TIME, Scheduled time
+completed_date => TIMESTAMP, Nullable, Completion timestamp
+notes => TEXT, Task notes
+created_by => INT (Foreign Key referencing users.user_id), User who created task
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+ ========== maintenance_issues Table: ====================
+Tracks maintenance issues reported.
+issue_id => INT (Primary Key, Auto Increment), Unique issue identifier
+room_id => INT (Foreign Key referencing rooms.room_id), Room identifier
+reported_by => INT (Foreign Key referencing users.user_id), User who reported issue
+category => VARCHAR(50), Issue category
+description => TEXT, Issue description
+priority => ENUM('LOW', 'NORMAL', 'HIGH', 'URGENT'), Default: 'NORMAL', Issue priority
+status => ENUM('REPORTED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'), Default: 'REPORTED', Issue status
+assigned_to => INT (Foreign Key referencing users.user_id, Nullable), Assigned staff
+resolution_date => TIMESTAMP, Nullable, Resolution date
+resolution_notes => TEXT, Resolution notes
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+ ========== invoices Table: ====================
+Tracks guest billing and invoices.
+
+invoice_id => INT (Primary Key, Auto Increment), Unique invoice identifier
+invoice_number => VARCHAR(50), Unique, Invoice number
+booking_id => INT (Foreign Key referencing bookings.booking_id, Unique), Booking identifier
+guest_id => INT (Foreign Key referencing guests.guest_id), Guest identifier
+check_in_date => DATE, Check-in date
+check_out_date => DATE, Check-out date
+number_of_nights => INT, Number of nights
+room_charge => DECIMAL(10,2), Room charge
+extra_charges => DECIMAL(10,2), Default: 0.00, Extra charges
+service_charges => DECIMAL(10,2), Default: 0.00, Service charges
+tax_amount => DECIMAL(10,2), Default: 0.00, Tax amount
+total_amount => DECIMAL(10,2), Total invoice amount
+paid_amount => DECIMAL(10,2), Default: 0.00, Amount paid
+balance_amount => DECIMAL(10,2), Balance amount
+payment_status => ENUM('PENDING', 'PARTIAL', 'PAID', 'REFUNDED'), Default: 'PENDING', Payment status
+invoice_date => TIMESTAMP, Default: CURRENT_TIMESTAMP, Invoice generation date
+due_date => DATE, Payment due date
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+
+ ========== payments Table: ====================
+Tracks payment transactions.
+payment_id => INT (Primary Key, Auto Increment), Unique payment identifier
+invoice_id => INT (Foreign Key referencing invoices.invoice_id), Invoice identifier
+booking_id => INT (Foreign Key referencing bookings.booking_id), Booking identifier
+guest_id => INT (Foreign Key referencing guests.guest_id), Guest identifier
+amount => DECIMAL(10,2), Payment amount
+payment_method => ENUM('CASH', 'CREDIT_CARD', 'DEBIT_CARD', 'BANK_TRANSFER', 'ONLINE', 'WALLET'), Payment method
+payment_status => ENUM('PENDING', 'COMPLETED', 'FAILED', 'REFUNDED'), Default: 'PENDING', Payment status
+transaction_id => VARCHAR(100), Unique, Transaction ID from gateway
+payment_date => TIMESTAMP, Default: CURRENT_TIMESTAMP, Payment timestamp
+refund_amount => DECIMAL(10,2), Default: 0.00, Refund amount
+refund_date => TIMESTAMP, Nullable, Refund date
+refund_reason => VARCHAR(255), Nullable, Refund reason
+received_by => INT (Foreign Key referencing users.user_id), Staff who received payment
+notes => TEXT, Payment notes
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+
+ ========== room_services Table: ====================
+Tracks room services ordered by guests.
+
+service_id => INT (Primary Key, Auto Increment), Unique service identifier
+booking_id => INT (Foreign Key referencing bookings.booking_id), Booking identifier
+room_id => INT (Foreign Key referencing rooms.room_id), Room identifier
+service_type => VARCHAR(50), Service type
+description => TEXT, Service description
+quantity => INT, Default: 1, Quantity
+unit_price => DECIMAL(10,2), Unit price
+total_price => DECIMAL(10,2), Total price
+service_date => TIMESTAMP, Default: CURRENT_TIMESTAMP, Service date
+status => ENUM('REQUESTED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'), Default: 'REQUESTED', Service status
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+===========================================================================
+========================== 4. API Design ==================================
+
+RESTful endpoints using standard HTTP methods and status codes. All endpoints except login/register require a valid Bearer <JWT_TOKEN> in the Authorization header.
+
+ ============ Authentication ====================
+- POST /Api/v1/auth/login
+- POST /Api/v1/auth/guest-register
+- POST /Api/v1/auth/guest-login
+- POST /Api/v1/auth/forgot-password
+- POST /Api/v1/auth/reset-password
+- POST /Api/v1/auth/refresh-token
+- POST /Api/v1/auth/logout
+
+ ==================== Guest Management ============================
+- POST /Api/v1/guests (Receptionist/Admin)
+- GET /Api/v1/guests (Receptionist/Admin)
+- GET /Api/v1/guests/:id (Receptionist/Admin)
+- PUT /Api/v1/guests/:id (Receptionist/Admin)
+- POST /Api/v1/guests/:id/preferences (Receptionist/Admin)
+- GET /Api/v1/guests/:id/bookings (Receptionist/Admin/Owner)
+- PATCH /Api/v1/guests/:id/status (Admin only)
+
+ ==================== Room Management ============================
+- POST /Api/v1/room-types (Admin only)
+- GET /Api/v1/room-types (All Users)
+- GET /Api/v1/room-types/:id (All Users)
+- PUT /Api/v1/room-types/:id (Admin only)
+- DELETE /Api/v1/room-types/:id (Admin only)
+- POST /Api/v1/rooms (Admin only)
+- GET /Api/v1/rooms (All Users)
+- GET /Api/v1/rooms/availability (All Users)
+- GET /Api/v1/rooms/:id (All Users)
+- PUT /Api/v1/rooms/:id (Admin only)
+- PATCH /Api/v1/rooms/:id/status (Admin/Housekeeping)
+- DELETE /Api/v1/rooms/:id (Admin only)
+
+ ==================== Booking Management ============================
+- POST /Api/v1/bookings (Receptionist/Guest)
+- GET /Api/v1/bookings (Receptionist/Admin)
+- GET /Api/v1/bookings/mine (Guest)
+- GET /Api/v1/bookings/today (Receptionist)
+- GET /Api/v1/bookings/:id (Receptionist/Admin/Guest)
+- PUT /Api/v1/bookings/:id (Receptionist/Admin)
+- POST /Api/v1/bookings/:id/cancel (Receptionist/Admin/Guest)
+- PATCH /Api/v1/bookings/:id/check-in (Receptionist)
+- PATCH /Api/v1/bookings/:id/check-out (Receptionist)
+- POST /Api/v1/bookings/:id/extend (Receptionist/Admin)
+
+ ==================== Housekeeping Management ============================
+- POST /Api/v1/housekeeping/tasks (Admin/Housekeeping)
+- GET /Api/v1/housekeeping/tasks (Admin/Housekeeping)
+- GET /Api/v1/housekeeping/tasks/mine (Housekeeping)
+- GET /Api/v1/housekeeping/tasks/:id (Admin/Housekeeping)
+- PATCH /Api/v1/housekeeping/tasks/:id/status (Housekeeping)
+- POST /Api/v1/housekeeping/maintenance (Housekeeping/Receptionist)
+- GET /Api/v1/housekeeping/maintenance (Admin only)
+- PUT /Api/v1/housekeeping/maintenance/:id/resolve (Admin only)
+
+ ==================== Billing Management ============================
+- POST /Api/v1/billing/invoices (Receptionist)
+- GET /Api/v1/billing/invoices/:id (Guest/Receptionist/Admin)
+- GET /Api/v1/billing/invoices/booking/:bookingId (Receptionist/Admin)
+- POST /Api/v1/billing/payments (Receptionist)
+- GET /Api/v1/billing/payments/history (Guest)
+- GET /Api/v1/billing/payments (Admin only)
+- POST /Api/v1/billing/payments/:id/refund (Admin only)
+
+ ==================== Admin & Report Management ============================
+- GET /Api/v1/admin/dashboard (Admin only)
+- GET /Api/v1/admin/reports/occupancy (Admin/Receptionist)
+- GET /Api/v1/admin/reports/revenue (Admin only)
+- GET /Api/v1/admin/reports/bookings (Admin/Receptionist)
+- GET /Api/v1/admin/reports/guests (Admin only)
+- GET /Api/v1/admin/reports/housekeeping (Admin only)
+
+ ===========================================================================
+ ======================== 5. DTOs (Data Transfer Objects) ==================
+
+ ==== Auth DTOs
+- LoginRequestDTO
+- GuestRegisterRequestDTO
+- ForgotPasswordRequestDTO
+- ResetPasswordRequestDTO
+- RefreshTokenRequestDTO
+- LoginResponseDTO
+- AuthResponseDTO
+
+ ==== Guest DTOs
+- GuestResponseDTO
+- CreateGuestRequestDTO
+- UpdateGuestRequestDTO
+- GuestPreferencesDTO
+- GuestSummaryDTO
+- LoyaltyInfoDTO
+
+ ==== Room DTOs
+- CreateRoomTypeRequestDTO
+- UpdateRoomTypeRequestDTO
+- RoomTypeResponseDTO
+- CreateRoomRequestDTO
+- UpdateRoomRequestDTO
+- UpdateRoomStatusRequestDTO
+- RoomResponseDTO
+- RoomAvailabilityDTO
+
+ ==== Booking DTOs
+- CreateBookingRequestDTO
+- UpdateBookingRequestDTO
+- BookingResponseDTO
+- BookingSummaryDTO
+- CheckInRequestDTO
+- CheckOutRequestDTO
+- ExtendBookingRequestDTO
+- CancelBookingRequestDTO
+
+ ==== Housekeeping DTOs
+- CreateTaskRequestDTO
+- UpdateTaskStatusRequestDTO
+- TaskResponseDTO
+- CreateMaintenanceRequestDTO
+- UpdateMaintenanceRequestDTO
+- MaintenanceResponseDTO
+
+ ==== Billing DTOs
+- InvoiceResponseDTO
+- CreateInvoiceRequestDTO
+- ProcessPaymentRequestDTO
+- PaymentResponseDTO
+- PaymentSummaryDTO
+- RefundRequestDTO
+
+ ==== Admin Report DTOs
+- DashboardSummaryDTO
+- OccupancyReportDTO
+- RevenueReportDTO
+- BookingReportDTO
+- GuestReportDTO
+- HousekeepingReportDTO
+
+

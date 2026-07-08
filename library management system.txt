@@ -1,0 +1,317 @@
+=====================================================================================Library Management System=======================
+The Library Management System is a robust backend solution designed to streamline library operations, tracking, and user interactions. Built around a Controller-Service-Repository architecture, the application ensures strict separation of concerns, data integrity, and enterprise-grade scalability. The system is organized into seven core modules, providing comprehensive coverage of workflows from administrative overhead to automated billing and circulation tracking.
+=====================================================================================1. Build Modules===================================
+
+The application is divided into seven core modules to cover all essential library operations while keeping the scope manageable.
+
+==>Auth Module: Handles secure login, identity, and role-based access control for librarians and system users.
+
+==> Catalog Module: Manages book metadata including titles, authors, publishers, editions, and subject categories.
+
+==>Inventory Module: Tracks physical book copies, barcodes, shelf locations, and real-time availability status.
+
+==>Member Module: Manages library member registration, profiles, membership status, and contact details.
+
+==>Circulation Module: Handles book issuance, returns, renewals, due date tracking, and loan history.
+
+==>Reservation Module: Manages holds and reservations on unavailable books with expiry and fulfillment tracking.
+
+==>Fine & Report Module: Calculates overdue/lost/damaged fines, processes payments, and generates operational reports.
+
+===================================================================================================================================================
+=======
+================================================================================2. Modules and Features========================================================================
+
+Each module contains only the essential features needed for a functional backend.
+
+====1) Auth Module
+
+- Admin/Librarian Login (Generate JWT token)
+- Staff User Login (Generate JWT token)
+- View/Update Own Profile (All Users)
+
+===2) Catalog Module
+
+- Add New Book (Admin only)
+- Search/List All Books (All Users)
+- View Individual Book Details (All Users)
+- Update Book Metadata (Admin only)
+- Manage Authors, Publishers, Categories (Admin only)
+
+====3) Inventory Module
+
+- Add Physical Book Copy (Admin only)
+- View All Book Copies with Status (Admin only)
+- Update Copy Status (AVAILABLE/ISSUED/LOST/DAMAGED) (Admin only)
+- Assign/Update Shelf Location (Admin only)
+
+====4) Member Module
+
+- Register New Member (Admin only)
+- View All Members List (Admin only)
+- View Individual Member Profile (Admin/Owner)
+- Update Member Details (Admin only)
+- Suspend/Activate Membership (Admin only)
+
+====5) Circulation Module
+
+- Issue Book to Member (Admin only)
+- Return Issued Book (Admin only)
+- Renew Loan (Admin only)
+- View Personal Borrowing History (Member/Admin)
+- View All Active Loans (Admin only)
+
+===6) Reservation Module
+
+- Reserve a Book (Member)
+- View Personal Reservations (Member)
+- View All Active Reservations (Admin only)
+- Fulfill/Cancel/Expire Reservation (Admin only)
+
+===7)Fine & Report Module
+
+- Calculate Overdue Fine on Return (System/Admin)
+- View Fine Details (Member/Admin)
+- Pay Fine (Member)
+- Waive/Adjust Fine (Admin only)
+- Generate Overdue Loans Report (Admin only)
+- Generate Available Stock Report (Admin only)
+
+============================================================================================================================================================
+
+=============================================================================== 3. Database Design==============================================================================================
+
+A normalized relational schema using core tables for users, members, books, copies, loans, reservations, and fines.
+
+==========roles Table:====================
+Tracks system roles for access control.
+
+- role_id (INT, Primary Key, Auto Increment)
+- role_name (VARCHAR, Unique) 
+=================users Table:==================
+Tracks authentication and system users. One-to-many with roles.
+
+- user_id (int, Primary Key, Auto Increment)
+- username (varchar, Unique, Indexed)
+- password_hash (VARCHAR)
+- email (varchar, Unique)
+- role_id (int, Foreign Key referencing roles.role_id)
+- status (varchar: 'ACTIVE', 'INACTIVE', Default: 'ACTIVE')
+- created_at (TIMESTAMP)
+
+===== members Table:==================================
+Stores library member profiles. One-to-one optional relationship with users.
+
+- member_id (INT, Primary Key, Auto Increment)
+- member_code (VARCHAR, Unique)
+- user_id (INT, Foreign Key referencing users.user_id, Nullable, Unique)
+- first_name (VARCHAR)
+- last_name (VARCHAR)
+- phone (VARCHAR)
+- email (VARCHAR, Unique)
+- address (TEXT)
+- join_date (DATE)
+- expiry_date (DATE, Nullable)
+- status (ENUM: 'ACTIVE', 'INACTIVE', 'SUSPENDED', Default: 'ACTIVE')
+
+========authors Table:====================
+Stores author names.
+
+- author_id (INT, Primary Key, Auto Increment)
+- author_name (VARCHAR)
+
+===========publishers Table:====================
+Stores publisher names.
+
+- publisher_id (INT, Primary Key, Auto Increment)
+- publisher_name (VARCHAR, Unique)
+
+========== categories Table:======================
+Stores book categories/subjects.
+
+- category_id (INT, Primary Key, Auto Increment)
+- category_name (VARCHAR, Unique)
+
+===================shelves Table:===========================
+Stores physical shelf locations.
+
+- shelf_id (INT, Primary Key, Auto Increment)
+- shelf_code (VARCHAR, Unique)
+- location_description (VARCHAR)
+
+=============== books Table:=================================
+Stores book master data (title-level).
+
+- book_id (INT, Primary Key, Auto Increment)
+- isbn (VARCHAR, Unique)
+- title (VARCHAR)
+- edition (VARCHAR, Nullable)
+- publication_year (YEAR, Nullable)
+- publisher_id (INT, Foreign Key referencing publishers.publisher_id, Nullable)
+- category_id (INT, Foreign Key referencing categories.category_id, Nullable)
+- language (VARCHAR, Nullable)
+- total_pages (INT, Nullable)
+- description (TEXT, Nullable)
+
+================= book_authors Table:=============================
+Many-to-many relationship between books and authors.
+
+- book_author_id (INT, Primary Key, Auto Increment)
+- book_id (INT, Foreign Key referencing books.book_id)
+- author_id (INT, Foreign Key referencing authors.author_id)
+- UNIQUE (book_id, author_id)
+
+================== book_copies Table:===============================
+Tracks individual physical copies of books.
+
+- copy_id (INT, Primary Key, Auto Increment)
+- book_id (INT, Foreign Key referencing books.book_id)
+- accession_no (VARCHAR, Unique)
+- barcode (VARCHAR, Unique)
+- shelf_id (INT, Foreign Key referencing shelves.shelf_id, Nullable)
+- acquisition_date (DATE, Nullable)
+- price (DECIMAL(10,2), Nullable)
+- status (ENUM: 'AVAILABLE', 'ISSUED', 'RESERVED', 'LOST', 'DAMAGED', Default: 'AVAILABLE')
+
+====================== loans Table:===============================
+Tracks book issuance and returns.
+
+- loan_id (INT, Primary Key, Auto Increment)
+- copy_id (INT, Foreign Key referencing book_copies.copy_id)
+- member_id (INT, Foreign Key referencing members.member_id)
+- issued_by (INT, Foreign Key referencing users.user_id)
+- issue_date (DATE)
+- due_date (DATE)
+- return_date (DATE, Nullable)
+- renew_count (INT, Default: 0)
+- status (ENUM: 'ISSUED', 'RETURNED', 'OVERDUE', Default: 'ISSUED')
+
+===============reservations Table:============================
+Tracks book holds/reservations.
+
+- reservation_id (INT, Primary Key, Auto Increment)
+- book_id (INT, Foreign Key referencing books.book_id)
+- member_id (INT, Foreign Key referencing members.member_id)
+- reservation_date (DATE)
+- expiry_date (DATE, Nullable)
+- status (ENUM: 'ACTIVE', 'FULFILLED', 'CANCELLED', 'EXPIRED', Default: 'ACTIVE')
+
+=========== fines Table:=====================
+Tracks penalties for overdue, lost, or damaged books.
+
+- fine_id (INT, Primary Key, Auto Increment)
+- loan_id (INT, Foreign Key referencing loans.loan_id, Unique)
+- fine_amount (DECIMAL(10,2))
+- reason (ENUM: 'OVERDUE', 'LOST', 'DAMAGED')
+- paid_amount (DECIMAL(10,2), Default: 0.00)
+- status (ENUM: 'PENDING', 'PARTIAL', 'PAID', 'WAIVED', Default: 'PENDING')
+- created_at (TIMESTAMP)
+
+===========================================================================================================================
+
+=========================================================================================4. API Design===============================
+
+RESTful endpoints using standard HTTP methods and status codes. All endpoints except login require a valid `Bearer <JWT_TOKEN>` in the `Authorization` header.
+
+============Authentication====================
+
+*POST /Api/v1/auth/login**
+=============Catalog Management==================
+
+*POST /Api/v1/books** (Admin Only)
+
+*GET /Api/v1/books** (All Users)
+
+*GET /Api/v1/books/:id** (All Users)
+
+*PUT /Api/v1/books/:id** (Admin Only)
+
+====================Inventory Management============================
+
+*POST /Api/v1/book-copies** (Admin Only)
+*GET /Api/v1/book-copies** (Admin Only)
+
+
+==========================Member Management============================
+
+*POST /Api/v1/members** (Admin Only)
+
+*GET /Api/v1/members** (Admin Only)
+
+*GET /Api/v1/members/:id** (Admin or Owner)
+
+*PUT /Api/v1/members/:id** (Admin Only)
+
+
+==========================Circulation Management======================
+
+*POST /Api/v1/loans** (Admin Only)
+
+*POST /Api/v1/loans/:id/return** (Admin Only)
+
+*POST /Api/v1/loans/:id/renew** (Admin Only)
+
+*GET /Api/v1/members/:id/loans** (Member/Admin)
+
+*GET /Api/v1/loans/active** (Admin Only)
+
+ =================Reservation Management============================
+
+*POST /Api/v1/reservations** (Member)
+
+*GET /Api/v1/reservations/mine** (Member)
+
+*GET /Api/v1/reservations/pending** (Admin Only)
+
+====================== Fine & Report Management========================
+
+*GET /Api/v1/fines/:id** (Member/Admin)
+
+*POST /Api/v1/fines/:id/pay** (Member)
+
+*GET /Api/v1/reports/overdue-loans** (Admin Only)
+
+*GET /Api/v1/reports/available-stock** (Admin Only)
+
+==========================================================================================================================
+
+============================================================== DTOs (Data Transfer Objects)==============================
+
+==== Member DTOs
+
+- CreateMemberRequestDTO
+- UpdateMemberRequestDTO
+- MemberResponseDTO
+
+====Book DTOs
+
+- CreateBookRequestDTO
+- UpdateBookRequestDTO
+- BookResponseDTO
+
+====Book Copy DTOs
+
+- CreateBookCopyRequestDTO
+- BookCopyResponseDTO
+
+===== Loan DTOs
+
+- IssueBookRequestDTO
+- ReturnBookRequestDTO
+- RenewLoanRequestDTO
+- LoanResponseDTO
+
+====== Reservation DTOs
+
+- CreateReservationRequestDTO
+- ReservationResponseDTO
+
+===== Fine DTOs
+
+- PayFineRequestDTO
+- FineResponseDTO
+
+===== User DTOs
+
+- LoginRequestDTO
+- UserResponseDTO

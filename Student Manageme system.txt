@@ -1,0 +1,413 @@
+===================Student Management System=======================
+
+================1. Build Modules===================================
+
+The application is divided into seven core modules to cover all essential student administration operations while keeping the scope manageable.
+
+==>Auth Module: Handles secure login, identity, and role-based access control for admin, staff, teachers, and students.
+
+==> Student Module: Manages student registration, profiles, personal details, and academic status.
+
+==>Course Module: Manages courses, subjects, classes, and department-wise academic structure.
+
+==>Attendance Module: Tracks daily attendance, absentee records, and attendance summaries.
+
+==>Enrollment Module: Handles student enrollment into courses, classes, or subjects for a term or academic year.
+
+==>Exam & Result Module: Manages marks entry, grades, academic performance, and report cards.
+
+==>Fee & Report Module: Handles fee collection, payment tracking, and operational reports such as attendance, performance, and fee summaries.
+
+======================================================================
+
+===================2. Break Modules into Features=========================
+
+Each module contains only the essential features needed for a functional backend.
+
+====1) Auth Module
+
+Admin Login (Generate JWT token)
+
+Staff/Teacher Login (Generate JWT token)
+
+Student Login (Generate JWT token)
+
+View/Update Own Profile (All Users)
+
+====2) Student Module
+
+Add New Student Profile (Admin only)
+
+View All Students List (Admin/Staff)
+
+View Individual Student Profile (Admin/Owner)
+
+Update Student Details (Admin only)
+
+Change Student Status (ACTIVE/INACTIVE/GRADUATED) (Admin only)
+
+====3) Course Module
+
+Add New Course/Subject (Admin only)
+
+View All Courses/Subjects (Admin/Staff/Student)
+
+Update Course Details (Admin only)
+
+Assign Course to Department/Class (Admin only)
+
+Manage Departments and Classes (Admin only)
+
+====4) Attendance Module
+
+Mark Daily Attendance (Teacher/Staff)
+
+Update Attendance Record (Teacher/Staff)
+
+View Student Attendance History (Student/Admin)
+
+View Class Attendance Sheet (Teacher/Admin)
+
+Generate Attendance Summary Report (Admin only)
+
+====5) Enrollment Module
+
+Enroll Student in Course/Class (Admin only)
+
+View Student Enrollments (Admin/Student)
+
+View Course Enrollment List (Admin/Staff)
+
+Promote/Transfer Student to Next Class (Admin only)
+
+====6) Exam & Result Module
+
+Add Exam Details (Admin/Teacher)
+
+Enter Student Marks (Teacher)
+
+Publish Results (Admin only)
+
+View Student Result History (Student/Admin)
+
+Generate Report Card (Admin/Teacher)
+
+====7)Fee & Report Module
+
+Create Fee Structure (Admin only)
+
+Record Fee Payment (Admin/Cashier)
+
+View Student Fee History (Student/Admin)
+
+Generate Fee Due Report (Admin only)
+
+Generate Academic Performance Report (Admin only)
+
+Generate Student Summary Report (Admin only)
+
+=========================================================================
+
+================= 3. Database Design=========================
+
+A normalized relational schema using core tables for users, students, departments, courses, enrollments, attendance, exams, results, and fees.
+
+==========roles Table:====================
+Tracks system roles for access control.
+
+role_id (INT, Primary Key, Auto Increment)
+
+role_name (VARCHAR, Unique)
+
+=================users Table:==================
+Tracks authentication and system users. One-to-many with roles.
+
+user_id (INT, Primary Key, Auto Increment)
+
+username (VARCHAR, Unique, Indexed)
+
+password_hash (VARCHAR)
+
+email (VARCHAR, Unique)
+
+role_id (INT, Foreign Key referencing roles.role_id)
+
+status (ENUM: 'ACTIVE', 'INACTIVE', Default: 'ACTIVE')
+
+created_at (TIMESTAMP)
+
+===== departments Table:==================================
+Stores academic departments or branches.
+
+department_id (INT, Primary Key, Auto Increment)
+
+department_name (VARCHAR, Unique)
+
+hod_name (VARCHAR, Nullable)
+
+===== classes Table:==================================
+Stores class or section details.
+
+class_id (INT, Primary Key, Auto Increment)
+
+class_name (VARCHAR)
+
+section_name (VARCHAR, Nullable)
+
+department_id (INT, Foreign Key referencing departments.department_id)
+
+===== students Table:==================================
+Stores student profiles. One-to-one optional relationship with users.
+
+student_id (INT, Primary Key, Auto Increment)
+
+student_code (VARCHAR, Unique)
+
+user_id (INT, Foreign Key referencing users.user_id, Nullable, Unique)
+
+first_name (VARCHAR)
+
+last_name (VARCHAR)
+
+dob (DATE)
+
+gender (VARCHAR)
+
+phone (VARCHAR)
+
+email (VARCHAR, Unique)
+
+address (TEXT)
+
+admission_date (DATE)
+
+class_id (INT, Foreign Key referencing classes.class_id)
+
+status (ENUM: 'ACTIVE', 'INACTIVE', 'GRADUATED', Default: 'ACTIVE')
+
+===== courses Table:==================================
+Stores course or subject master data.
+
+course_id (INT, Primary Key, Auto Increment)
+
+course_code (VARCHAR, Unique)
+
+course_name (VARCHAR)
+
+description (TEXT, Nullable)
+
+credits (INT, Nullable)
+
+department_id (INT, Foreign Key referencing departments.department_id)
+
+===== enrollments Table:==================================
+Tracks student enrollment in courses or subjects.
+
+enrollment_id (INT, Primary Key, Auto Increment)
+
+student_id (INT, Foreign Key referencing students.student_id)
+
+course_id (INT, Foreign Key referencing courses.course_id)
+
+academic_year (VARCHAR)
+
+semester (VARCHAR)
+
+enrollment_date (DATE)
+
+status (ENUM: 'ENROLLED', 'COMPLETED', 'DROPPED', Default: 'ENROLLED')
+
+===== attendance Table:==================================
+Tracks student daily attendance.
+
+attendance_id (INT, Primary Key, Auto Increment)
+
+student_id (INT, Foreign Key referencing students.student_id)
+
+course_id (INT, Foreign Key referencing courses.course_id)
+
+attendance_date (DATE)
+
+status (ENUM: 'PRESENT', 'ABSENT', 'LATE', Default: 'PRESENT')
+
+marked_by (INT, Foreign Key referencing users.user_id)
+
+===== exams Table:==================================
+Stores exam definitions.
+
+exam_id (INT, Primary Key, Auto Increment)
+
+exam_name (VARCHAR)
+
+course_id (INT, Foreign Key referencing courses.course_id)
+
+exam_date (DATE)
+
+total_marks (INT)
+
+===== results Table:==================================
+Stores marks and grades for student exams.
+
+result_id (INT, Primary Key, Auto Increment)
+
+exam_id (INT, Foreign Key referencing exams.exam_id)
+
+student_id (INT, Foreign Key referencing students.student_id)
+
+marks_obtained (DECIMAL(5,2))
+
+grade (VARCHAR)
+
+remarks (VARCHAR, Nullable)
+
+published_at (TIMESTAMP, Nullable)
+
+===== fees Table:==================================
+Tracks fee billing and payment records.
+
+fee_id (INT, Primary Key, Auto Increment)
+
+student_id (INT, Foreign Key referencing students.student_id)
+
+fee_type (VARCHAR)
+
+amount (DECIMAL(10,2))
+
+due_date (DATE)
+
+paid_amount (DECIMAL(10,2), Default: 0.00)
+
+status (ENUM: 'PENDING', 'PARTIAL', 'PAID', Default: 'PENDING')
+
+created_at (TIMESTAMP)
+
+================================================================
+
+=====================4. API Design===============================
+
+RESTful endpoints using standard HTTP methods and status codes. All endpoints except login require a valid Bearer <JWT_TOKEN> in the Authorization header.
+
+============Authentication====================
+
+POST /Api/v1/auth/login
+
+====================Student Management============================
+
+POST /Api/v1/students (Admin Only)
+
+GET /Api/v1/students (Admin/Staff)
+
+GET /Api/v1/students/:id (Admin or Owner)
+
+PUT /Api/v1/students/:id (Admin Only)
+
+
+====================Course Management============================
+
+POST /Api/v1/courses (Admin Only)
+
+GET /Api/v1/courses (All Users)
+
+GET /Api/v1/courses/:id (All Users)
+
+PUT /Api/v1/courses/:id (Admin Only)
+
+====================Attendance Management============================
+
+POST /Api/v1/attendance (Teacher/Staff)
+
+GET /Api/v1/attendance/student/:studentId (Student/Admin)
+
+GET /Api/v1/attendance/class/:classId (Teacher/Admin)
+
+PUT /Api/v1/attendance/:id (Teacher/Staff)
+
+====================Enrollment Management============================
+
+POST /Api/v1/enrollments (Admin Only)
+
+GET /Api/v1/students/:id/enrollments (Student/Admin)
+
+GET /Api/v1/courses/:id/enrollments (Admin/Staff)
+
+====================Exam & Result Management============================
+
+POST /Api/v1/exams (Admin/Teacher)
+
+POST /Api/v1/results (Teacher)
+
+GET /Api/v1/students/:id/results (Student/Admin)
+
+GET /Api/v1/exams/:id/results (Admin/Teacher)
+
+====================Fee & Report Management============================
+
+POST /Api/v1/fees (Admin Only)
+
+POST /Api/v1/fees/:id/pay (Admin/Cashier)
+
+GET /Api/v1/students/:id/fees (Student/Admin)
+
+GET /Api/v1/reports/attendance-summary (Admin Only)
+
+GET /Api/v1/reports/fee-dues (Admin Only)
+
+GET /Api/v1/reports/performance-summary (Admin Only)
+
+==================================================================
+
+======================= DTOs (Data Transfer Objects)======================
+
+==== Student DTOs
+
+CreateStudentRequestDTO
+
+UpdateStudentRequestDTO
+
+StudentResponseDTO
+
+====Course DTOs
+
+CreateCourseRequestDTO
+
+UpdateCourseRequestDTO
+
+CourseResponseDTO
+
+====Attendance DTOs
+
+MarkAttendanceRequestDTO
+
+UpdateAttendanceRequestDTO
+
+AttendanceResponseDTO
+
+==== Enrollment DTOs
+
+CreateEnrollmentRequestDTO
+
+EnrollmentResponseDTO
+
+==== Exam & Result DTOs
+
+CreateExamRequestDTO
+
+PublishResultRequestDTO
+
+ResultResponseDTO
+
+==== Fee DTOs
+
+CreateFeeRequestDTO
+
+PayFeeRequestDTO
+
+FeeResponseDTO
+
+==== User DTOs
+
+LoginRequestDTO
+
+UserResponseDTO
+
+======================================================================

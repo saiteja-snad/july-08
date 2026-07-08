@@ -1,0 +1,501 @@
+# E-Commerce Backend API Documentation
+
+ ===========================================================================
+============================ 1. Build Modules ==============================
+
+The application is divided into eight core modules to cover all essential e-commerce operations while keeping the scope manageable.
+
+==> Auth Module: Handles secure login, registration, identity, and role-based access control for customers, sellers, and admins.
+
+==> User Module: Manages user profiles, addresses, preferences, and account status.
+
+==> Product Module: Manages product listings, categories, inventory, pricing, and product attributes.
+
+==> Cart Module: Handles shopping cart operations, item management, and cart calculations.
+
+==> Order Module: Manages order placement, order status tracking, order history, and cancellations.
+
+==> Payment Module: Processes payments, manages payment methods, transactions, and refunds.
+
+==> Review & Rating Module: Handles product reviews, ratings, and review moderation.
+
+==> Admin & Report Module: Supports administrative functions, dashboard analytics, sales reports, and inventory management.
+
+ ===========================================================================
+ ==================== 2. Break Modules into Features =======================
+
+Each module contains only the essential features needed for a functional backend.
+
+ ==== 1) Auth Module
+- Customer Registration (Create account with email/phone)
+- Customer Login (Generate JWT token)
+- Seller Registration (Create seller account)
+- Admin Login (Generate JWT token)
+- Refresh JWT Token
+- Logout (Invalidate token)
+- Forgot Password / Reset Password
+- Email Verification
+
+ ==== 2) User Module
+- View/Update Own Profile (All Users)
+- Add/Update Shipping Address (Customer)
+- Add/Update Billing Address (Customer)
+- View User Profile by ID (Admin only)
+- Change Account Status (ACTIVE/SUSPENDED/BANNED) (Admin only)
+- View All Users List (Admin only)
+
+ ==== 3) Product Module
+- Create New Product (Seller/Admin only)
+- View All Products (All Users)
+- View Product Details by ID (All Users)
+- Update Product Details (Seller/Admin only)
+- Delete/Archive Product (Seller/Admin only)
+- Search and Filter Products (All Users)
+- Manage Product Categories (Admin only)
+- Manage Product Inventory/Stock (Seller/Admin)
+- Add Product Images (Seller/Admin)
+ ==== 4) Cart Module
+- Add Item to Cart (Customer)
+- View Cart Items (Customer)
+- Update Cart Item Quantity (Customer)
+- Remove Item from Cart (Customer)
+- Clear Cart (Customer)
+- Apply Coupon/Discount Code (Customer)
+- Calculate Cart Total with Taxes and Discounts (Customer)
+ ==== 5) Order Module
+- Place New Order (Customer)
+- View Order History (Customer)
+- View Order Details (Customer)
+- View All Orders (Seller/Admin)
+- Update Order Status (Seller/Admin)
+- Cancel Order (Customer/Seller)
+- Track Order Status (Customer)
+- Generate Invoice (Customer/Admin)
+ ==== 6) Payment Module
+- Process Payment (Customer)
+- View Payment History (Customer)
+- View All Transactions (Admin only)
+- Process Refund (Admin only)
+- Manage Payment Methods (Customer)
+- Payment Status Update (System/Admin)
+- Generate Payment Receipt (Customer)
+
+ ==== 7) Review & Rating Module
+- Add Product Review (Customer)
+- View Product Reviews (All Users)
+- Update Review (Customer only)
+- Delete Review (Customer/Admin)
+- Moderate Reviews (Admin only)
+- View Average Rating (All Users)
+
+==== 8) Admin & Report Module
+- Admin Dashboard Summary (Admin only)
+- Sales Report (Admin only)
+- Product Performance Report (Admin only)
+- User Activity Report (Admin only)
+- Inventory Report (Admin/Seller)
+- Revenue Report (Admin only)
+- Best Selling Products Report (Admin only)
+
+ ===========================================================================
+ ======================== 3. Database Design ==============================
+
+A normalized relational schema using core tables for users, products, orders, payments, reviews, and inventory.
+
+========== roles Table: ====================
+Tracks system roles for access control.
+
+ role_id  ->INT (Primary Key, Auto Increment)  Unique role identifier 
+ role_name -> VARCHAR(50), Unique  Role name (ADMIN, SELLER, CUSTOMER) 
+ description -> VARCHAR(255) Role description 
+
+ ========== users Table: ====================
+Tracks authentication and system users.
+
+user_id => INT (Primary Key, Auto Increment)  Unique user identifier 
+username => VARCHAR(50), Unique, Indexed  Username for login 
+email => VARCHAR(100), Unique, Indexed  User email address 
+password_hash => VARCHAR(255)  
+phone => VARCHAR(20), Unique  Phone number 
+first_name => VARCHAR(50)  First name 
+last_name => VARCHAR(50) Last name 
+role_id => INT (Foreign Key referencing roles.role_id) User role 
+profile_picture => VARCHAR(255) Profile picture URL 
+email_verified => BOOLEAN, Default: FALSE  Email verification status 
+phone_verified => BOOLEAN, Default: FALSE  Phone verification status 
+status => ENUM('ACTIVE', 'SUSPENDED', 'BANNED'), Default: 'ACTIVE' , Account status 
+last_login => TIMESTAMP , Last login timestamp 
+created_at => TIMESTAMP, Default: CURRENT_TIMESTAMP , Creation timestamp 
+updated_at => TIMESTAMP , Last update timestamp 
+
+ ========== addresses Table: ====================
+Stores user shipping and billing addresses.
+
+address_id => INT (Primary Key, Auto Increment), Unique address identifier
+user_id => INT (Foreign Key referencing users.user_id), User identifier
+address_line1 => VARCHAR(255), Street address line 1
+address_line2 => VARCHAR(255), Street address line 2
+city => VARCHAR(50), City
+state => VARCHAR(50), State/Province
+zip_code => VARCHAR(20), Zip/Postal code
+country => VARCHAR(50), Country
+address_type => ENUM('SHIPPING', 'BILLING', 'BOTH'), Address type
+is_default => BOOLEAN, Default: FALSE, Default address flag
+created_at => TIMESTAMP, Creation timestamp
+
+
+ ========== categories Table: ====================
+Stores product categories.
+
+category_id => INT (Primary Key, Auto Increment), Unique category identifier
+category_name => VARCHAR(100), Unique, Category name
+description => TEXT, Category description
+parent_category_id => INT (Foreign Key referencing categories.category_id, Nullable), Parent category
+image_url => VARCHAR(255), Category image URL
+status => ENUM('ACTIVE', 'INACTIVE'), Default: 'ACTIVE', Category status
+created_at => TIMESTAMP, Creation timestamp
+
+
+ ========== products Table: ====================
+Stores product listings.
+
+product_id => INT (Primary Key, Auto Increment), Unique product identifier
+product_name => VARCHAR(255), Product name
+description => TEXT, Product description
+category_id => INT (Foreign Key referencing categories.category_id), Category identifier
+seller_id => INT (Foreign Key referencing users.user_id), Seller identifier
+price => DECIMAL(10,2), Product price
+discount_price => DECIMAL(10,2, Nullable), Discounted price
+cost_price => DECIMAL(10,2), Cost price for seller
+stock_quantity => INT, Default: 0, Current stock quantity
+low_stock_threshold => INT, Default: 5, Low stock alert threshold
+sku => VARCHAR(50), Unique, Stock Keeping Unit
+weight => DECIMAL(10,2, Nullable), Product weight
+dimensions => VARCHAR(100, Nullable), Product dimensions
+status => ENUM('ACTIVE', 'INACTIVE', 'DRAFT', 'ARCHIVED'), Default: 'DRAFT', Product status
+views_count => INT, Default: 0, Number of views
+average_rating => DECIMAL(3,2), Default: 0.00, Average rating
+total_reviews => INT, Default: 0, Total review count
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+ ========== product_images Table: ====================
+Stores product image URLs.
+
+
+image_id => INT (Primary Key, Auto Increment), Unique image identifier
+product_id => INT (Foreign Key referencing products.product_id), Product identifier
+image_url => VARCHAR(255), Image URL
+is_primary => BOOLEAN, Default: FALSE, Primary image flag
+image_order => INT, Default: 0, Display order
+alt_text => VARCHAR(255), Image alt text
+created_at => TIMESTAMP, Creation timestamp
+
+
+========== product_attributes Table: ====================
+Stores product specifications and attributes.
+
+attribute_id => INT (Primary Key, Auto Increment), Unique attribute identifier
+product_id => INT (Foreign Key referencing products.product_id), Product identifier
+attribute_name => VARCHAR(100), Attribute name
+attribute_value => VARCHAR(255), Attribute value
+created_at => TIMESTAMP, Creation timestamp
+
+
+
+ ========== cart Table: ====================
+Stores active shopping carts.
+
+cart_id => INT (Primary Key, Auto Increment), Unique cart identifier
+user_id => INT (Foreign Key referencing users.user_id, Unique), User identifier
+coupon_code => VARCHAR(50, Nullable), Applied coupon code
+discount_amount => DECIMAL(10,2), Default: 0.00, Discount amount
+total_amount => DECIMAL(10,2), Default: 0.00, Cart total
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+
+ ========== cart_items Table: ====================
+Stores items in the shopping cart.
+
+cart_item_id => INT (Primary Key, Auto Increment), Unique cart item identifier
+cart_id => INT (Foreign Key referencing cart.cart_id), Cart identifier
+product_id => INT (Foreign Key referencing products.product_id), Product identifier
+quantity => INT, Default: 1, Item quantity
+price_at_added => DECIMAL(10,2), Price at time of adding
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+
+ ========== orders Table: ====================
+Tracks customer orders.
+
+order_id => INT (Primary Key, Auto Increment), Unique order identifier
+user_id => INT (Foreign Key referencing users.user_id), Customer identifier
+order_number => VARCHAR(50), Unique, Order number
+order_date => TIMESTAMP, Default: CURRENT_TIMESTAMP, Order creation timestamp
+shipping_address_id => INT (Foreign Key referencing addresses.address_id), Shipping address
+billing_address_id => INT (Foreign Key referencing addresses.address_id), Billing address
+sub_total => DECIMAL(10,2), Order subtotal
+tax_amount => DECIMAL(10,2), Default: 0.00, Tax amount
+shipping_charge => DECIMAL(10,2), Default: 0.00, Shipping charge
+discount_amount => DECIMAL(10,2), Default: 0.00, Discount amount
+total_amount => DECIMAL(10,2), Order total
+payment_status => ENUM('PENDING', 'PAID', 'FAILED', 'REFUNDED'), Default: 'PENDING', Payment status
+order_status => ENUM('PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'), Default: 'PENDING', Order status
+delivery_date => DATE, Nullable, Expected delivery date
+shipped_date => TIMESTAMP, Nullable, Date shipped
+delivered_date => TIMESTAMP, Nullable, Date delivered
+tracking_number => VARCHAR(100, Nullable), Tracking number
+notes => TEXT, Nullable, Order notes
+cancelled_at => TIMESTAMP, Nullable, Cancellation timestamp
+cancellation_reason => VARCHAR(255, Nullable), Cancellation reason
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+
+
+
+### ========== order_items Table: ====================
+Stores items within each order.
+order_item_id => INT (Primary Key, Auto Increment), Unique order item identifier
+order_id => INT (Foreign Key referencing orders.order_id), Order identifier
+product_id => INT (Foreign Key referencing products.product_id), Product identifier
+quantity => INT, Item quantity
+price_at_order => DECIMAL(10,2), Price at time of order
+total_price => DECIMAL(10,2), Total price for item
+created_at => TIMESTAMP, Creation timestamp
+
+
+ ========== payments Table: ====================
+Tracks payment transactions.
+payment_id => INT (Primary Key, Auto Increment), Unique payment identifier
+order_id => INT (Foreign Key referencing orders.order_id, Unique), Order identifier
+user_id => INT (Foreign Key referencing users.user_id), User identifier
+payment_method => ENUM('CREDIT_CARD', 'DEBIT_CARD', 'PAYPAL', 'BANK_TRANSFER', 'COD', 'WALLET'), Payment method
+amount => DECIMAL(10,2), Payment amount
+transaction_id => VARCHAR(100), Unique, Transaction ID from gateway
+payment_status => ENUM('PENDING', 'COMPLETED', 'FAILED', 'REFUNDED'), Default: 'PENDING', Payment status
+payment_date => TIMESTAMP, Default: CURRENT_TIMESTAMP, Payment timestamp
+refund_amount => DECIMAL(10,2), Default: 0.00, Refund amount
+refund_date => TIMESTAMP, Nullable, Refund date
+refund_reason => VARCHAR(255), Nullable, Refund reason
+gateway_response => TEXT, Gateway response data
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+
+ ========== reviews Table: ====================
+Stores product reviews and ratings.
+
+review_id => INT (Primary Key, Auto Increment), Unique review identifier
+product_id => INT (Foreign Key referencing products.product_id), Product identifier
+user_id => INT (Foreign Key referencing users.user_id), User identifier
+rating => INT (Check: 1-5), Rating score (1-5)
+title => VARCHAR(255), Review title
+comment => TEXT, Review comment
+is_verified_purchase => BOOLEAN, Default: FALSE, Verified purchase flag
+status => ENUM('PENDING', 'APPROVED', 'REJECTED'), Default: 'PENDING', Review status
+helpful_count => INT, Default: 0, Number of helpful votes
+created_at => TIMESTAMP, Creation timestamp
+updated_at => TIMESTAMP, Last update timestamp
+
+========== coupons Table: ====================
+
+Stores discount coupons.
+coupon_id => INT (Primary Key, Auto Increment), Unique coupon identifier
+code => VARCHAR(50), Unique, Coupon code
+description => TEXT, Coupon description
+discount_type => ENUM('PERCENTAGE', 'FIXED'), Discount type
+discount_value => DECIMAL(10,2), Discount amount
+min_order_amount => DECIMAL(10,2), Default: 0.00, Minimum order amount
+max_discount => DECIMAL(10,2), Nullable, Maximum discount
+start_date => DATE, Start date
+end_date => DATE, End date
+usage_limit => INT, Max number of uses
+usage_count => INT, Default: 0, Number of times used
+user_limit => INT, Default: 1, Max uses per user
+status => ENUM('ACTIVE', 'INACTIVE', 'EXPIRED'), Default: 'ACTIVE', Coupon status
+created_at => TIMESTAMP, Creation timestamp
+
+ =============user_coupons Table: ====================
+Tracks coupon usage by users.
+
+
+ user_coupon_id => INT (Primary Key, Auto Increment) , Unique record identifier 
+ user_id => INT (Foreign Key referencing users.user_id), User identifier 
+ coupon_id => INT (Foreign Key referencing coupons.coupon_id),  Coupon identifier 
+ order_id => INT (Foreign Key referencing orders.order_id, Nullable),  Order identifier 
+ used_at => TIMESTAMP, Default: CURRENT_TIMESTAMP  Usage timestamp 
+ status => ENUM('ACTIVE', 'USED', 'EXPIRED'), Default: 'ACTIVE' , Coupon status 
+
+ ========== wishlist Table: ====================
+Stores user wishlist items.
+
+ wishlist_id => INT (Primary Key, Auto Increment) ,Unique wishlist identifier 
+ user_id  INT =>(Foreign Key referencing users.user_id),  User identifier 
+ product_id => INT (Foreign Key referencing products.product_id),  Product identifier 
+ created_at => TIMESTAMP  Creation timestamp 
+
+ ===========================================================================
+========================== 4. API Design ==================================
+
+RESTful endpoints using standard HTTP methods and status codes. All endpoints except login/register require a valid Bearer <JWT_TOKEN> in the Authorization header.
+
+ ============ Authentication ====================
+- POST /Api/v1/auth/register
+- POST /Api/v1/auth/register/seller
+- POST /Api/v1/auth/login
+- POST /Api/v1/auth/refresh-token
+- POST /Api/v1/auth/forgot-password
+- POST /Api/v1/auth/reset-password
+- POST /Api/v1/auth/verify-email
+- POST /Api/v1/auth/logout
+
+ ==================== User Management ============================
+- GET /Api/v1/users/profile (All Users)
+- PUT /Api/v1/users/profile (All Users)
+- POST /Api/v1/users/address (Customer)
+- GET /Api/v1/users/addresses (Customer)
+- PUT /Api/v1/users/address/:addressId (Customer)
+- DELETE /Api/v1/users/address/:addressId (Customer)
+- GET /Api/v1/users (Admin Only)
+- GET /Api/v1/users/:id (Admin Only)
+ ==================== Product Management ============================
+- POST /Api/v1/products (Seller/Admin Only)
+- GET /Api/v1/products (All Users)
+- GET /Api/v1/products/search (All Users)
+- GET /Api/v1/products/:id (All Users)
+- PUT /Api/v1/products/:id (Seller/Admin Only)
+- DELETE /Api/v1/products/:id (Seller/Admin Only)
+- POST /Api/v1/products/:id/images (Seller/Admin Only)
+- DELETE /Api/v1/products/images/:imageId (Seller/Admin Only)
+
+ ==================== Category Management ============================
+- POST /Api/v1/categories (Admin Only)
+- GET /Api/v1/categories (All Users)
+- GET /Api/v1/categories/:id (All Users)
+- PUT /Api/v1/categories/:id (Admin Only)
+- DELETE /Api/v1/categories/:id (Admin Only)
+
+ ==================== Cart Management ============================
+- GET /Api/v1/cart (Customer)
+- POST /Api/v1/cart/items (Customer)
+- PUT /Api/v1/cart/items/:cartItemId (Customer)
+- DELETE /Api/v1/cart/items/:cartItemId (Customer)
+- DELETE /Api/v1/cart/clear (Customer)
+- POST /Api/v1/cart/apply-coupon (Customer)
+- DELETE /Api/v1/cart/remove-coupon (Customer)
+- GET /Api/v1/cart/total (Customer)
+
+ ==================== Order Management ============================
+- POST /Api/v1/orders (Customer)
+- GET /Api/v1/orders (Customer)
+- GET /Api/v1/orders/all (Seller/Admin Only)
+- GET /Api/v1/orders/:id (Customer/Seller/Admin)
+- POST /Api/v1/orders/:id/cancel (Customer/Seller)
+- GET /Api/v1/orders/:id/invoice (Customer/Admin)
+- GET /Api/v1/orders/:id/track (Customer)
+
+ ==================== Payment Management ============================
+- POST /Api/v1/payments/process (Customer)
+- GET /Api/v1/payments/history (Customer)
+- GET /Api/v1/payments (Admin Only)
+- GET /Api/v1/payments/:id (Customer/Admin)
+- POST /Api/v1/payments/:id/refund (Admin Only)
+- GET /Api/v1/payments/:id/receipt (Customer)
+
+ ==================== Review & Rating Management ============================
+- POST /Api/v1/products/:productId/reviews (Customer)
+- GET /Api/v1/products/:productId/reviews (All Users)
+- GET /Api/v1/products/:productId/ratings (All Users)
+- PUT /Api/v1/reviews/:id (Customer Only)
+- DELETE /Api/v1/reviews/:id (Customer/Admin)
+ ==================== Admin & Report Management ============================
+- GET /Api/v1/admin/dashboard (Admin Only)
+- GET /Api/v1/admin/reports/sales (Admin Only)
+- GET /Api/v1/admin/reports/products (Admin Only)
+- GET /Api/v1/admin/reports/users (Admin Only)
+- GET /Api/v1/admin/reports/inventory (Admin/Seller)
+- GET /Api/v1/admin/reports/revenue (Admin Only)
+- GET /Api/v1/admin/reports/bestsellers (Admin Only)
+
+ ===========================================================================
+ ======================== 5. DTOs (Data Transfer Objects) ==================
+
+ ==== Auth DTOs
+- LoginRequestDTO
+- RegisterRequestDTO
+- SellerRegisterRequestDTO
+- ForgotPasswordRequestDTO
+- ResetPasswordRequestDTO
+- RefreshTokenRequestDTO
+- VerifyEmailRequestDTO
+- LoginResponseDTO
+- AuthResponseDTO
+
+ ==== User DTOs
+- UserResponseDTO
+- UpdateProfileRequestDTO
+- AddressRequestDTO
+- AddressResponseDTO
+- UpdateAddressRequestDTO
+- UserSummaryDTO
+
+ ==== Product DTOs
+- CreateProductRequestDTO
+- UpdateProductRequestDTO
+- ProductResponseDTO
+- ProductSummaryDTO
+- UpdateStockRequestDTO
+- ProductAttributeDTO
+
+ ==== Category DTOs
+- CreateCategoryRequestDTO
+- UpdateCategoryRequestDTO
+- CategoryResponseDTO
+
+ ==== Cart DTOs
+- AddToCartRequestDTO
+- UpdateCartItemRequestDTO
+- ApplyCouponRequestDTO
+- CartResponseDTO
+- CartItemResponseDTO
+
+ ==== Order DTOs
+- CreateOrderRequestDTO
+- UpdateOrderStatusRequestDTO
+- CancelOrderRequestDTO
+- OrderResponseDTO
+- OrderItemResponseDTO
+- OrderTrackResponseDTO
+- OrderStatusHistoryDTO
+- OrderSummaryDTO
+- OrderItemRequestDTO
+
+ ==== Payment DTOs
+- ProcessPaymentRequestDTO
+- PaymentDetailsDTO
+- RefundRequestDTO
+- PaymentResponseDTO
+- PaymentSummaryDTO
+
+ ==== Review DTOs
+- CreateReviewRequestDTO
+- UpdateReviewRequestDTO
+- ModerateReviewRequestDTO
+- ReviewResponseDTO
+- RatingSummaryDTO
+ ==== Admin Report DTOs
+- DashboardSummaryDTO
+- SalesReportDTO
+- ProductPerformanceReportDTO
+- RevenueReportDTO
+- InventoryReportDTO
+
+ ==== Wishlist DTOs
+- WishlistResponseDTO
+
+ ==== Search & Filter DTOs
+- ProductSearchRequestDTO
+- ProductSearchResponseDTO
